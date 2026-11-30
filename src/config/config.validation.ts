@@ -40,8 +40,13 @@ export const validationSchema = Joi.object({
   UPLOAD_DEST: Joi.string().default('./uploads'),
   MAX_FILE_SIZE_MB: Joi.number().default(5), // 5MB
 
-  // CORS
-  CORS_ORIGIN: Joi.string().default('http://localhost:3001'),
+  CORS_ORIGIN: Joi.string()
+    .pattern(/^https?:\/\/[^\s,/]+(\s*,\s*https?:\/\/[^\s,/]+)*$/)
+    .default('http://localhost:3001')
+    .messages({
+      'string.pattern.base':
+        '{{#label}} must be a comma-separated list of origins like http://localhost:3001 (no "*", no trailing slash)',
+    }),
 
   // Throttle
   THROTTLE_TTL: Joi.number().default(60000),
