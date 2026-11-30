@@ -9,11 +9,13 @@ import { QueueProducer } from './producers/queue.producer';
 import { QUEUES } from './queue.constants';
 import { QueueRepository } from './queue.repository';
 import { BookingQueueListener } from './listeners/booking-queue.listener';
+import { EventQueueListener } from './listeners/event-queue.listener';
+
 
 /**
  * BullMQ setup (D22 to D26). Own Redis connections (never RedisService's fail-fast client),
  * in-process workers, retries with exponential backoff, bounded job retention.
- * The 'maintenance' queue arrives in 5e.
+ * The 'maintenance' queue arrives in 5e-2.
  */
 @Module({
   imports: [
@@ -39,6 +41,7 @@ import { BookingQueueListener } from './listeners/booking-queue.listener';
       { name: QUEUES.TICKET },
       { name: QUEUES.REMINDER },
       { name: QUEUES.DEAD_LETTER },
+      { name: QUEUES.EVENT_CANCELLATION },
     ),
   ],
   providers: [
@@ -49,6 +52,7 @@ import { BookingQueueListener } from './listeners/booking-queue.listener';
     TicketProcessor,
     ReminderProcessor,
     BookingQueueListener,
+    EventQueueListener,
   ],
 })
 export class QueueModule {}

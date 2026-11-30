@@ -5,6 +5,7 @@ export const QUEUES = {
   TICKET: 'ticket',
   REMINDER: 'reminder',
   DEAD_LETTER: 'dead-letter',
+  EVENT_CANCELLATION: 'event-cancellation',
 } as const;
 
 export const JOB_NAMES = {
@@ -12,6 +13,7 @@ export const JOB_NAMES = {
   GENERATE_TICKET: 'generate-ticket',
   SEND_REMINDER: 'send-reminder',
   DEAD_LETTER: 'dead-letter-entry',
+  CANCEL_EVENT_BOOKINGS: 'cancel-event-bookings',
 } as const;
 
 /** Reminder fires this long before the event starts (D25). */
@@ -25,4 +27,5 @@ export const jobIds = {
   email: (template: EmailTemplate, bookingId: string) => `email-${template}-${bookingId}`,
   ticket: (bookingId: string) => `ticket-${bookingId}`,
   reminder: (bookingId: string) => `reminder-${bookingId}`,
+  eventCancellation: (eventId: string) => `cancel-event-bookings-${eventId}`,
 };

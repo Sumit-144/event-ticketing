@@ -2,7 +2,13 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { JOB_NAMES, QUEUES, REMINDER_LEAD_MS, jobIds } from '../queue.constants';
-import type { EmailJobData, EmailTemplate, ReminderJobData, TicketJobData } from '../queue.types';
+import type {
+  EmailJobData,
+  EmailTemplate,
+  EventCancellationJobData,
+  ReminderJobData,
+  TicketJobData,
+} from '../queue.types';
 
 /**
  * The only place that knows job names, ids and delays. Methods THROW on failure;
@@ -16,6 +22,8 @@ export class QueueProducer {
     @InjectQueue(QUEUES.EMAIL) private readonly email: Queue<EmailJobData>,
     @InjectQueue(QUEUES.TICKET) private readonly ticket: Queue<TicketJobData>,
     @InjectQueue(QUEUES.REMINDER) private readonly reminder: Queue<ReminderJobData>,
+    @InjectQueue(QUEUES.EVENT_CANCELLATION)
+    private readonly eventCancellation: Queue<EventCancellationJobData>,
   ) {}
 
   async addEmailJob(template: EmailTemplate, bookingId: string): Promise<void> {
@@ -31,6 +39,15 @@ export class QueueProducer {
       JOB_NAMES.GENERATE_TICKET,
       { bookingId },
       { jobId: jobIds.ticket(bookingId) },
+    );
+  }
+
+  /** One job per event; a duplicate add with the same id is ignored (D24). */
+  async addEventCancellationJob(eventId: string, cancelledByUserId: string): Promise<void> {
+    await this.eventCancellation.add(
+      JOB_NAMES.CANCEL_EVENT_BOOKINGS,
+      { eventId, cancelledByUserId },
+      { jobId: jobIds.eventCancellation(eventId) },
     );
   }
 

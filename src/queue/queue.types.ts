@@ -16,6 +16,13 @@ export interface ReminderJobData {
   bookingId: string;
 }
 
+/** Cancel every live booking of an event (D33). Ids only. */
+export interface EventCancellationJobData {
+  eventId: string;
+  /** The organizer or admin who cancelled the event; recorded as the audit actor. */
+  cancelledByUserId: string;
+}
+
 /** Copy of a job that exhausted its retries (or failed unrecoverably). */
 export interface DeadLetterJobData {
   sourceQueue: string;
