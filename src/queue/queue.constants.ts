@@ -51,3 +51,7 @@ export const MAINTENANCE_SCHEDULES = {
     tz: 'UTC',
   },
 } as const;
+
+/** Banner cleanup safety rails (D37): never touch fresh files, never delete in bulk. */
+export const BANNER_CLEANUP_MIN_AGE_MS = 24 * 60 * 60 * 1000;
+export const BANNER_CLEANUP_MAX_DELETIONS = 200;
