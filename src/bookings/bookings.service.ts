@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { BookingStatus, Role } from '../../generated/prisma/client';
+import { BookingStatus, EventStatus, Role } from '../../generated/prisma/client';
 import { EventsCacheService } from '../cache/events-cache.service';
 import { SeatCounterService } from '../cache/seat-counter.service';
 import {
@@ -165,6 +165,11 @@ export class BookingsService {
         return booking;
       }
     }
+  }
+
+  /** Fire-time guard for the cancel-all job: only a CANCELLED event may lose its bookings. */
+  async isEventCancelled(eventId: string): Promise<boolean> {
+    return (await this.repo.findEventStatus(eventId)) === EventStatus.CANCELLED;
   }
 
   /**

@@ -155,6 +155,15 @@ export class BookingsRepository {
     });
   }
 
+  /** Current status of an event, or null if it does not exist. Used by the cancel-all job. */
+  async findEventStatus(eventId: string): Promise<EventStatus | null> {
+    const event = await this.prisma.event.findUnique({
+      where: { id: eventId },
+      select: { status: true },
+    });
+    return event ? event.status : null;
+  }
+
   /**
    * One page of live (CONFIRMED, not cancelled) booking ids for an event, ordered by id.
    * Keyset pagination: pass the last id of the previous page as `afterId`. Used by the

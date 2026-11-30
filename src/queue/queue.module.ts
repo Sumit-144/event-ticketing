@@ -10,6 +10,8 @@ import { QUEUES } from './queue.constants';
 import { QueueRepository } from './queue.repository';
 import { BookingQueueListener } from './listeners/booking-queue.listener';
 import { EventQueueListener } from './listeners/event-queue.listener';
+import { EventCancellationProcessor } from './processors/event-cancellation.processor';
+import { BookingsModule } from '../bookings/bookings.module';
 
 
 /**
@@ -19,6 +21,7 @@ import { EventQueueListener } from './listeners/event-queue.listener';
  */
 @Module({
   imports: [
+    BookingsModule, // for BookingsService.cancelAllForEvent (D34)
     BullModule.forRootAsync({
       inject: [AppConfigService],
       useFactory: (config: AppConfigService) => ({
@@ -53,6 +56,7 @@ import { EventQueueListener } from './listeners/event-queue.listener';
     ReminderProcessor,
     BookingQueueListener,
     EventQueueListener,
+    EventCancellationProcessor,
   ],
 })
 export class QueueModule {}
