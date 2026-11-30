@@ -2,7 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { BookingNotificationView } from './queue.types';
 
-/** Read-only lookups for processors. Booking reads do not filter deletedAt (D20). */
+/** Candidate URLs per query, to stay well below Postgres/Prisma bind-parameter limits. */
+const REFERENCE_LOOKUP_CHUNK = 500;
+
+/**
+ * Read-only lookups for processors. Booking reads do not filter deletedAt (D20), and the
+ * banner reference lookup deliberately counts soft-deleted events too (D37).
+ */
 @Injectable()
 export class QueueRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -47,5 +53,23 @@ export class QueueRepository {
       eventStatus: b.event.status,
       eventDeleted: b.event.deletedAt !== null,
     };
+  }
+
+  /**
+   * Of the given banner URLs, returns those some event still references. Soft-deleted
+   * events count as references on purpose (D37), so there is no `deletedAt` filter.
+   */
+  async findReferencedBannerUrls(urls: string[]): Promise<Set<string>> {
+    const referenced = new Set<string>();
+    for (let i = 0; i < urls.length; i += REFERENCE_LOOKUP_CHUNK) {
+      const rows = await this.prisma.event.findMany({
+        where: { bannerUrl: { in: urls.slice(i, i + REFERENCE_LOOKUP_CHUNK) } },
+        select: { bannerUrl: true },
+      });
+      for (const row of rows) {
+        if (row.bannerUrl) referenced.add(row.bannerUrl);
+      }
+    }
+    return referenced;
   }
 }
