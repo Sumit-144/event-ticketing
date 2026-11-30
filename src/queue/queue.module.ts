@@ -14,6 +14,7 @@ import { EventCancellationProcessor } from './processors/event-cancellation.proc
 import { BookingsModule } from '../bookings/bookings.module';
 import { MaintenanceProcessor } from './processors/maintenance.processor'; 
 import { AuthModule } from '../auth/auth.module'; 
+import { UploadModule } from '../upload/upload.module';
 
 
 /**
@@ -26,6 +27,7 @@ import { AuthModule } from '../auth/auth.module';
   imports: [
     BookingsModule, // for BookingsService.cancelAllForEvent (D34)
     AuthModule, // for RefreshTokensRepository 
+    UploadModule, // for UploadService.listBanners
     BullModule.forRootAsync({
       inject: [AppConfigService],
       useFactory: (config: AppConfigService) => ({
