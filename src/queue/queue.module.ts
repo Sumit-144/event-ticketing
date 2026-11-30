@@ -15,7 +15,7 @@ import { BookingsModule } from '../bookings/bookings.module';
 import { MaintenanceProcessor } from './processors/maintenance.processor'; 
 import { AuthModule } from '../auth/auth.module'; 
 import { UploadModule } from '../upload/upload.module';
-
+import { MaintenanceScheduler } from './maintenance.scheduler'; 
 
 /**
  * BullMQ setup (D22 to D26). Own Redis connections (never RedisService's fail-fast client),
@@ -65,6 +65,7 @@ import { UploadModule } from '../upload/upload.module';
     EventQueueListener,
     EventCancellationProcessor,
     MaintenanceProcessor, 
+    MaintenanceScheduler,
   ],
 })
 export class QueueModule {}
