@@ -17,7 +17,8 @@ import { BookingsModule } from '../bookings/bookings.module';
 /**
  * BullMQ setup (D22 to D26). Own Redis connections (never RedisService's fail-fast client),
  * in-process workers, retries with exponential backoff, bounded job retention.
- * The 'maintenance' queue arrives in 5e-2.
+ * The 'maintenance' queue (repeatable cleanup jobs) is registered here; its processor and
+ * scheduler registration are added in 5e-2.
  */
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { BookingsModule } from '../bookings/bookings.module';
       { name: QUEUES.REMINDER },
       { name: QUEUES.DEAD_LETTER },
       { name: QUEUES.EVENT_CANCELLATION },
+      { name: QUEUES.MAINTENANCE }, // NEW (5e-2)
     ),
   ],
   providers: [
