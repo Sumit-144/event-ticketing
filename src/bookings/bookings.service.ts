@@ -26,6 +26,14 @@ export interface BookingListPage {
   meta: PaginationMeta;
 }
 
+/** Bookings handled per page by the event-cancellation job (D34). */
+const CANCEL_ALL_BATCH_SIZE = 50;
+
+export interface CancelAllResult {
+  cancelled: number;
+  skipped: number;
+}
+
 /**
  * Booking use cases. The DB transaction decides; Redis and domain events are
  * post-commit, failure-tolerant side effects (a committed booking never fails because
@@ -157,6 +165,69 @@ export class BookingsService {
         return booking;
       }
     }
+  }
+
+  /**
+   * Cancels every live booking of an event (D34). Called by the event-cancellation job,
+   * never by an HTTP route. Each booking goes through the same atomic transaction as a
+   * normal cancel, so seats are released exactly once. Safe to retry: bookings that are
+   * already cancelled are skipped. If any booking throws unexpectedly, the current batch
+   * is finished and then an error is thrown so BullMQ retries what is left.
+   */
+  async cancelAllForEvent(eventId: string, actorId: string): Promise<CancelAllResult> {
+    const result: CancelAllResult = { cancelled: 0, skipped: 0 };
+    let afterId: string | null = null;
+
+    for (;;) {
+      const ids = await this.repo.findConfirmedIdsForEvent(eventId, afterId, CANCEL_ALL_BATCH_SIZE);
+      if (ids.length === 0) break;
+      afterId = ids[ids.length - 1];
+
+      let failures = 0;
+      for (const id of ids) {
+        try {
+          const outcome = await this.repo.cancelConfirmed(id);
+          if (outcome.kind !== 'cancelled') {
+            result.skipped += 1; // already cancelled or gone: nothing to do
+            continue;
+          }
+          const { booking, organizerId, availableSeats } = outcome;
+          await this.seats.applyDelta(booking.ticketTierId, booking.quantity);
+
+          this.publish<BookingCancelledPayload>(DomainEvents.BOOKING_CANCELLED, {
+            bookingId: booking.id,
+            userId: booking.userId,
+            eventId: booking.eventId,
+            organizerId,
+            ticketTierId: booking.ticketTierId,
+            quantity: booking.quantity,
+            availableSeats,
+            cancelledByUserId: actorId,
+            reason: 'EVENT_CANCELLED',
+          });
+          this.publish<AuditLogPayload>(DomainEvents.AUDIT_LOG, {
+            userId: actorId,
+            entityType: 'Booking',
+            entityId: booking.id,
+            action: 'CANCEL',
+            before: { status: BookingStatus.CONFIRMED },
+            after: { ...this.snapshot(booking), reason: 'EVENT_CANCELLED' },
+          });
+          result.cancelled += 1;
+        } catch (error) {
+          failures += 1;
+          this.logger.error(
+            `cancelAllForEvent ${eventId}: booking ${id} failed: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+      }
+
+      await this.eventsCache.evictDetail(eventId); // bookedSeats changed for this batch
+      if (failures > 0) {
+        throw new Error(`${failures} booking(s) of event ${eventId} could not be cancelled`);
+      }
+    }
+    return result;
   }
 
   private soldOut(available: number): ConflictException {

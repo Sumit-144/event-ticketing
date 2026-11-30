@@ -30,6 +30,8 @@ export interface BookingCancelledPayload {
   /** Seats left in the tier right after the cancellation committed. */
   availableSeats: number;
   cancelledByUserId: string;
+  /** Set when the booking was cancelled as a side effect of cancelling its event (D35). */
+  reason?: 'EVENT_CANCELLED';
 }
 
 /** Emitted once, after an event's PUBLISHED to CANCELLED transition committed (D33). */

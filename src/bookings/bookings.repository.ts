@@ -155,6 +155,30 @@ export class BookingsRepository {
     });
   }
 
+  /**
+   * One page of live (CONFIRMED, not cancelled) booking ids for an event, ordered by id.
+   * Keyset pagination: pass the last id of the previous page as `afterId`. Used by the
+   * cancel-all job, so it must terminate even if some bookings fail to cancel.
+   */
+  async findConfirmedIdsForEvent(
+    eventId: string,
+    afterId: string | null,
+    take: number,
+  ): Promise<string[]> {
+    const rows = await this.prisma.booking.findMany({
+      where: {
+        eventId,
+        status: BookingStatus.CONFIRMED,
+        deletedAt: null,
+        ...(afterId ? { id: { gt: afterId } } : {}),
+      },
+      select: { id: true },
+      orderBy: { id: 'asc' },
+      take,
+    });
+    return rows.map((row) => row.id);
+  }
+
   /** Any status, cancelled included (D20). The service decides who may see it. */
   findById(id: string): Promise<BookingView | null> {
     return this.prisma.booking.findUnique({ where: { id }, select: BOOKING_SELECT });
