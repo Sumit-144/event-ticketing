@@ -28,7 +28,8 @@ import { hashEventFilters } from './utils/filter-hash.util';
 import { UploadService } from '../upload/upload.service';
 import { SeatCounterService } from '../cache/seat-counter.service';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { publishAudit } from '../common/events/publish.util';
+import { DomainEvents, EventCancelledPayload } from '../common/events/domain-events';
+import { publishAudit, publishEvent } from '../common/events/publish.util';
 import { eventSnapshot } from './utils/event-snapshot.util';
 
 export interface EventListPage {
@@ -208,14 +209,31 @@ export class EventsService {
     return this.transition(user, id, EventStatus.DRAFT, EventStatus.PUBLISHED, 'PUBLISH');
   }
 
-  /** PUBLISHED to CANCELLED (D15). Does NOT auto-cancel bookings yet (D12, Phase 5). */
+  /**
+   * PUBLISHED to CANCELLED (D15). After the transition commits, emits `event.cancelled`;
+   * a queue listener then cancels the event's bookings in the background (D33).
+   */
   async cancel(user: AuthenticatedUser, id: string): Promise<EventDetail> {
     const target = await this.requireTarget(id);
     this.assertCanManage(user, target.organizerId);
     if (target.status !== EventStatus.PUBLISHED) {
       throw new ConflictException('Only published events can be cancelled');
     }
-    return this.transition(user, id, EventStatus.PUBLISHED, EventStatus.CANCELLED, 'CANCEL');
+    const event = await this.transition(
+      user,
+      id,
+      EventStatus.PUBLISHED,
+      EventStatus.CANCELLED,
+      'CANCEL',
+    );
+    // Committed. Fan-out is best-effort and must never fail the request.
+    const payload: EventCancelledPayload = {
+      eventId: id,
+      organizerId: target.organizerId,
+      cancelledByUserId: user.id,
+    };
+    publishEvent(this.emitter, DomainEvents.EVENT_CANCELLED, payload);
+    return event;
   }
 
   /** Replaces the banner: save new file, update DB, then delete the old file (never the reverse). */

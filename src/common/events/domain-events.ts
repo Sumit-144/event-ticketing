@@ -2,6 +2,7 @@
 export const DomainEvents = {
   BOOKING_CONFIRMED: 'booking.confirmed',
   BOOKING_CANCELLED: 'booking.cancelled',
+  EVENT_CANCELLED: 'event.cancelled',
   AUDIT_LOG: 'audit.log',
 } as const;
 
@@ -28,6 +29,14 @@ export interface BookingCancelledPayload {
   quantity: number;
   /** Seats left in the tier right after the cancellation committed. */
   availableSeats: number;
+  cancelledByUserId: string;
+}
+
+/** Emitted once, after an event's PUBLISHED to CANCELLED transition committed (D33). */
+export interface EventCancelledPayload {
+  eventId: string;
+  organizerId: string;
+  /** The organizer or admin who cancelled the event. */
   cancelledByUserId: string;
 }
 
