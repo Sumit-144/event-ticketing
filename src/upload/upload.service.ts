@@ -5,11 +5,21 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import { mkdir, unlink, writeFile } from 'fs/promises';
+import { mkdir, readdir, stat, unlink, writeFile } from 'fs/promises';
 import { basename, join, resolve } from 'path';
 import { AppConfigService } from '../config/config.service';
-import { EVENT_BANNER_SUBDIR, UPLOADS_URL_PREFIX } from './upload.constants';
+import {
+  BANNER_FILE_NAME_PATTERN,
+  EVENT_BANNER_SUBDIR,
+  UPLOADS_URL_PREFIX,
+} from './upload.constants';
 import { detectImageType } from './utils/image-type.util';
+
+/** A stored banner as the cleanup job sees it: public URL plus filesystem mtime. */
+export interface StoredBannerFile {
+  url: string;
+  mtimeMs: number;
+}
 
 /** File storage (local disk for now; S3 is the natural swap behind this same interface). */
 @Injectable()
@@ -41,16 +51,42 @@ export class UploadService implements OnModuleInit {
     return `${UPLOADS_URL_PREFIX}/${EVENT_BANNER_SUBDIR}/${name}`;
   }
 
-  /** Best-effort delete by public URL. Ignores URLs that are not ours; never throws. */
-  async deleteBanner(publicUrl: string | null | undefined): Promise<void> {
+  /**
+   * Best-effort delete by public URL. Ignores URLs that are not ours; never throws.
+   * Returns true only when this call actually removed a file.
+   */
+  async deleteBanner(publicUrl: string | null | undefined): Promise<boolean> {
     const prefix = `${UPLOADS_URL_PREFIX}/${EVENT_BANNER_SUBDIR}/`;
-    if (!publicUrl?.startsWith(prefix)) return;
+    if (!publicUrl?.startsWith(prefix)) return false;
     try {
       await unlink(join(this.bannerDir, basename(publicUrl.slice(prefix.length))));
+      return true;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
         this.logger.warn(`Could not delete ${publicUrl}: ${(error as Error).message}`);
       }
+      return false;
     }
+  }
+
+  /**
+   * Lists stored banners for the cleanup job. Only files whose names match what
+   * `saveEventBanner` generates are returned; anything else in the folder is invisible to it.
+   */
+  async listBanners(): Promise<StoredBannerFile[]> {
+    const prefix = `${UPLOADS_URL_PREFIX}/${EVENT_BANNER_SUBDIR}`;
+    const names = await readdir(this.bannerDir);
+    const files: StoredBannerFile[] = [];
+    for (const name of names) {
+      if (!BANNER_FILE_NAME_PATTERN.test(name)) continue;
+      try {
+        const info = await stat(join(this.bannerDir, name));
+        if (info.isFile()) files.push({ url: `${prefix}/${name}`, mtimeMs: info.mtimeMs });
+      } catch (error) {
+        // File vanished between readdir and stat (e.g. a concurrent delete): skip it.
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      }
+    }
+    return files;
   }
 }
