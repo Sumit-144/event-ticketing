@@ -31,11 +31,14 @@ export class NotificationsListener {
   onBookingCancelled(p: BookingCancelledPayload): void {
     this.safely('booking.cancelled', () => {
       this.notifications.seatsUpdated(p.eventId, p.ticketTierId, p.availableSeats);
-      this.notifications.organizerAlert(
-        p.organizerId,
-        p.eventId,
-        `A booking was cancelled (${p.quantity} seat(s) released)`,
-      );
+      // D35: an event-wide cancel would send one alert per booking; the organizer did it themselves.
+      if (p.reason !== 'EVENT_CANCELLED') {
+        this.notifications.organizerAlert(
+          p.organizerId,
+          p.eventId,
+          `A booking was cancelled (${p.quantity} seat(s) released)`,
+        );
+      }
     });
   }
 
