@@ -66,8 +66,12 @@ export class AppConfigService {
     get throttleLimit(): number {
         return this.configService.get<number>('THROTTLE_LIMIT')!;
     }
-    // CORS
-    get corsOrigin(): string {
-        return this.configService.get<string>('CORS_ORIGIN')!;
+    // CORS: CORS_ORIGIN is a comma-separated allowlist, e.g. "http://localhost:3001,https://app.example.com"
+    get corsOrigins(): string[] {
+        return this.configService
+            .get<string>('CORS_ORIGIN')!
+            .split(',')
+            .map((origin) => origin.trim())
+            .filter(Boolean);
     }
 }
