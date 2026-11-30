@@ -41,4 +41,16 @@ export class RefreshTokensRepository {
     });
     return count;
   }
+
+  /**
+   * Maintenance purge: deletes every token past its expiry, used or not (D37).
+   * Safe because `claim()` already refuses expired tokens, so these rows can never authenticate.
+   * Returns the number of rows removed.
+   */
+  async deleteExpired(now: Date): Promise<number> {
+    const { count } = await this.prisma.refreshToken.deleteMany({
+      where: { expiresAt: { lt: now } },
+    });
+    return count;
+  }
 }

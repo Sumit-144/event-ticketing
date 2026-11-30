@@ -12,6 +12,8 @@ import { BookingQueueListener } from './listeners/booking-queue.listener';
 import { EventQueueListener } from './listeners/event-queue.listener';
 import { EventCancellationProcessor } from './processors/event-cancellation.processor';
 import { BookingsModule } from '../bookings/bookings.module';
+import { MaintenanceProcessor } from './processors/maintenance.processor'; 
+import { AuthModule } from '../auth/auth.module'; 
 
 
 /**
@@ -23,6 +25,7 @@ import { BookingsModule } from '../bookings/bookings.module';
 @Module({
   imports: [
     BookingsModule, // for BookingsService.cancelAllForEvent (D34)
+    AuthModule, // for RefreshTokensRepository 
     BullModule.forRootAsync({
       inject: [AppConfigService],
       useFactory: (config: AppConfigService) => ({
@@ -59,6 +62,7 @@ import { BookingsModule } from '../bookings/bookings.module';
     BookingQueueListener,
     EventQueueListener,
     EventCancellationProcessor,
+    MaintenanceProcessor, 
   ],
 })
 export class QueueModule {}

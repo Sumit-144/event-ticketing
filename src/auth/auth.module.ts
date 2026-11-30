@@ -28,6 +28,6 @@ import { AuthController } from './auth.controller';
   ],
   providers: [JwtStrategy, AuthService, RefreshTokensRepository],
   controllers: [AuthController],
-  exports: [JwtModule], // for JwtStrategy injection in other modules
+  exports: [JwtModule, RefreshTokensRepository], // for JwtStrategy injection in other modules
 })
 export class AuthModule {}
