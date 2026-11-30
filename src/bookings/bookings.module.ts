@@ -8,5 +8,6 @@ import { BookingsService } from './bookings.service';
   imports: [EventsCacheModule],
   controllers: [BookingsController],
   providers: [BookingsRepository, BookingsService],
+  exports: [BookingsService],
 })
 export class BookingsModule {}
