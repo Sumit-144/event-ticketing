@@ -3,7 +3,9 @@ import {
   UploadedFile, UseInterceptors, applyDecorators,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth, ApiBody, ApiConsumes, ApiNoContentResponse, ApiOperation, ApiTags,
+} from '@nestjs/swagger';
 import { Role } from '../../generated/prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
@@ -17,6 +19,10 @@ import { FilterEventsDto } from './dto/filter-events.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
 import { EventListPage, EventsService } from './events.service';
 import { EventDetail, TicketTierView } from './events.types';
+import { ApiEnvelope, ApiPaginatedEnvelope } from '../common/swagger/api-envelope.decorator';
+import {
+  EventDetailResponse, EventListItemResponse, TicketTierResponse,
+} from './dto/event-response.dto';
 
 /** ORGANIZER or ADMIN only (ownership is checked in the service) + the Swagger lock. */
 const ManagerOnly = () =>
@@ -37,6 +43,7 @@ export class EventsController {
   @Get('mine')
   @ManagerOnly()
   @ApiOperation({ summary: 'List my events, drafts included' })
+  @ApiPaginatedEnvelope(EventListItemResponse)
   @ResponseMessage('Your events fetched successfully')
   listMine(
     @CurrentUser() user: AuthenticatedUser,
@@ -48,6 +55,7 @@ export class EventsController {
   @Get('mine/:id')
   @ManagerOnly()
   @ApiOperation({ summary: 'View one of my events in any status (owner or admin)' })
+  @ApiEnvelope(EventDetailResponse)
   @ResponseMessage('Event fetched successfully')
   getMine(
     @CurrentUser() user: AuthenticatedUser,
@@ -61,6 +69,7 @@ export class EventsController {
   @Get()
   @Public()
   @ApiOperation({ summary: 'List published events (cached, filters + pagination)' })
+  @ApiPaginatedEnvelope(EventListItemResponse)
   @ResponseMessage('Events fetched successfully')
   list(@Query() filters: FilterEventsDto): Promise<EventListPage> {
     return this.eventsService.listPublic(filters);
@@ -69,6 +78,7 @@ export class EventsController {
   @Get(':id')
   @Public()
   @ApiOperation({ summary: 'Get a published event with its ticket tiers' })
+  @ApiEnvelope(EventDetailResponse)
   @ResponseMessage('Event fetched successfully')
   getOne(@Param('id', ParseUuidPipe) id: string): Promise<EventDetail> {
     return this.eventsService.getPublic(id);
@@ -77,6 +87,7 @@ export class EventsController {
   @Get(':id/tiers')
   @Public()
   @ApiOperation({ summary: 'List ticket tiers of a published event' })
+  @ApiEnvelope(TicketTierResponse, { isArray: true })
   @ResponseMessage('Ticket tiers fetched successfully')
   listTiers(@Param('id', ParseUuidPipe) id: string): Promise<TicketTierView[]> {
     return this.eventsService.listTiers(id);
@@ -87,6 +98,7 @@ export class EventsController {
   @Post()
   @ManagerOnly()
   @ApiOperation({ summary: 'Create an event (starts as DRAFT)' })
+  @ApiEnvelope(EventDetailResponse, { status: 201 })
   @ResponseMessage('Event created successfully')
   create(
     @CurrentUser() user: AuthenticatedUser,
@@ -98,6 +110,7 @@ export class EventsController {
   @Patch(':id')
   @ManagerOnly()
   @ApiOperation({ summary: 'Update an event (DRAFT or PUBLISHED only)' })
+  @ApiEnvelope(EventDetailResponse)
   @ResponseMessage('Event updated successfully')
   update(
     @CurrentUser() user: AuthenticatedUser,
@@ -111,6 +124,7 @@ export class EventsController {
   @ManagerOnly()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Soft-delete an event (blocked while it has active bookings)' })
+  @ApiNoContentResponse({ description: 'Event soft-deleted' })
   async remove(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUuidPipe) id: string,
@@ -122,6 +136,7 @@ export class EventsController {
   @ManagerOnly()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Publish a draft event' })
+  @ApiEnvelope(EventDetailResponse)
   @ResponseMessage('Event published successfully')
   publish(
     @CurrentUser() user: AuthenticatedUser,
@@ -134,6 +149,7 @@ export class EventsController {
   @ManagerOnly()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Cancel a published event' })
+  @ApiEnvelope(EventDetailResponse)
   @ResponseMessage('Event cancelled successfully')
   cancel(
     @CurrentUser() user: AuthenticatedUser,
@@ -155,6 +171,7 @@ export class EventsController {
     },
   })
   @ApiOperation({ summary: 'Upload or replace the event banner (JPEG, PNG or WebP)' })
+  @ApiEnvelope(EventDetailResponse)
   @ResponseMessage('Event banner updated successfully')
   uploadBanner(
     @CurrentUser() user: AuthenticatedUser,
@@ -169,6 +186,7 @@ export class EventsController {
   @Post(':id/tiers')
   @ManagerOnly()
   @ApiOperation({ summary: 'Add a ticket tier to an event' })
+  @ApiEnvelope(TicketTierResponse, { status: 201 })
   @ResponseMessage('Ticket tier created successfully')
   createTier(
     @CurrentUser() user: AuthenticatedUser,
@@ -181,6 +199,7 @@ export class EventsController {
   @Patch(':id/tiers/:tierId')
   @ManagerOnly()
   @ApiOperation({ summary: 'Update a ticket tier (capacity cannot drop below booked seats)' })
+  @ApiEnvelope(TicketTierResponse)
   @ResponseMessage('Ticket tier updated successfully')
   updateTier(
     @CurrentUser() user: AuthenticatedUser,
