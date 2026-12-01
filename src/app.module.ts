@@ -20,9 +20,10 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppConfigService } from './config/config.service';
 import { RedisThrottlerStorage } from './throttler/redis-throttler.storage';
 import { ThrottlerStorageModule } from './throttler/throttler-storage.module';
+import { HealthModule } from './health/health.module';
 
 @Module({
-  imports: [AppConfigModule, PrismaModule, RedisModule, AuthModule, CategoriesModule, EventsModule, BookingsModule, EventEmitterModule.forRoot(), AuditModule, QueueModule, NotificationsModule,
+  imports: [AppConfigModule, PrismaModule, RedisModule, AuthModule, CategoriesModule, EventsModule, BookingsModule, EventEmitterModule.forRoot(), AuditModule, QueueModule, NotificationsModule, HealthModule,
     ThrottlerModule.forRootAsync({
       imports: [ThrottlerStorageModule],
       inject: [AppConfigService, RedisThrottlerStorage],

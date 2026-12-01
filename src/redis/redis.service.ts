@@ -7,6 +7,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     // Logger instance for logging connection status
     private readonly logger = new Logger(RedisService.name);
     private redisClient: Redis;
+    private lastErrorLogAt = 0;
 
     // Constructor initializes the Redis client with configuration from AppConfigModule
     constructor(private readonly config: AppConfigService){
@@ -20,6 +21,14 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
             password: this.config.redisPassword,
             maxRetriesPerRequest: 2,
             connectTimeout: 3000,
+        });
+        // Without a listener ioredis prints a raw "Unhandled error event" for every failure.
+        // Log at most one warning per 30 s so an outage does not flood the log.
+        this.redisClient.on('error', (error) => {
+            const now = Date.now();
+            if (now - this.lastErrorLogAt < 30_000) return;
+            this.lastErrorLogAt = now;
+            this.logger.warn(`Redis connection error: ${error.message}`);
         });
     }
 
@@ -97,6 +106,11 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
             String(delta),
         );
         return typeof result === 'number' ? result : null;
+    }
+
+    // Method to check connectivity (used by the health check)
+    async ping() : Promise<string> {
+        return this.redisClient.ping();
     }
 
     // Method to fetch all keys matching a pattern
