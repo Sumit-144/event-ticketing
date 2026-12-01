@@ -8,6 +8,8 @@ import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { RegisterDto } from './dto/register.dto';
+import { Throttle } from '@nestjs/throttler';
+import { AUTH_THROTTLE } from '../throttler/throttle.constants';
 
 /** Thin HTTP layer for authentication; all logic lives in AuthService. */
 @ApiTags('auth')
@@ -16,6 +18,7 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Public()
+  @Throttle({ default: AUTH_THROTTLE.register })
   @Post('register')
   @ResponseMessage('Registered successfully')
   @ApiOperation({ summary: 'Create an attendee or organizer account' })
@@ -24,6 +27,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle({ default: AUTH_THROTTLE.register })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
@@ -35,6 +39,7 @@ export class AuthController {
 
   // Public on purpose: the access token has expired by the time this is called.
   @Public()
+  @Throttle({ default: AUTH_THROTTLE.register })
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')

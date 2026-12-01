@@ -16,9 +16,22 @@ import { BookingsModule } from './bookings/bookings.module';
 import { AuditModule } from './audit/audit.module';
 import { QueueModule } from './queue/queue.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AppConfigService } from './config/config.service';
+import { RedisThrottlerStorage } from './throttler/redis-throttler.storage';
+import { ThrottlerStorageModule } from './throttler/throttler-storage.module';
 
 @Module({
-  imports: [AppConfigModule, PrismaModule, RedisModule, AuthModule, CategoriesModule, EventsModule, BookingsModule, EventEmitterModule.forRoot(), AuditModule, QueueModule, NotificationsModule],
+  imports: [AppConfigModule, PrismaModule, RedisModule, AuthModule, CategoriesModule, EventsModule, BookingsModule, EventEmitterModule.forRoot(), AuditModule, QueueModule, NotificationsModule,
+    ThrottlerModule.forRootAsync({
+      imports: [ThrottlerStorageModule],
+      inject: [AppConfigService, RedisThrottlerStorage],
+      useFactory: (config: AppConfigService, storage: RedisThrottlerStorage) => ({
+        throttlers: [{ ttl: config.throttleTtl, limit: config.throttleLimit }],
+        storage,
+      }),
+    }),
+  ],
   providers: [
     { provide: APP_FILTER, useClass: HttpExceptionFilter },
     {
@@ -31,6 +44,7 @@ import { NotificationsModule } from './notifications/notifications.module';
     },
     { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
     { provide: APP_INTERCEPTOR, useClass: ResponseWrapperInterceptor },
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
