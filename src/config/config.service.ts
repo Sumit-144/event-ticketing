@@ -74,4 +74,10 @@ export class AppConfigService {
             .map((origin) => origin.trim())
             .filter(Boolean);
     }
+
+    // Swagger UI at /docs (see SWAGGER_ENABLED in config.validation.ts)
+    get swaggerEnabled(): boolean {
+        const value = this.configService.get<boolean | string>('SWAGGER_ENABLED');
+        return value === true || value === 'true';
+    }
 }
