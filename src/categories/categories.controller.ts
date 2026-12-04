@@ -9,7 +9,7 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiNoContentResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '../../generated/prisma/client';
 import { Public } from '../common/decorators/public.decorator';
 import { ResponseMessage } from '../common/decorators/response-message.decorator';
@@ -19,6 +19,8 @@ import { CategoriesService } from './categories.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { ApiEnvelope } from '../common/swagger/api-envelope.decorator';
+import { CategoryResponseDto } from './dto/category-response.dto';
 
 @ApiTags('Categories')
 @Controller('categories')
@@ -28,6 +30,7 @@ export class CategoriesController {
   @Public()
   @Get()
   @ApiOperation({ summary: 'List all categories' })
+  @ApiEnvelope(CategoryResponseDto, { isArray: true }) 
   @ResponseMessage('Categories fetched successfully')
   list() {
     return this.categoriesService.list();
@@ -37,6 +40,7 @@ export class CategoriesController {
   @Roles(Role.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a category (admin only)' })
+  @ApiEnvelope(CategoryResponseDto, { status: 201 }) 
   @ResponseMessage('Category created successfully')
   create(@CurrentUser('id') userId: string, @Body() dto: CreateCategoryDto) {
     return this.categoriesService.create(userId, dto);
@@ -46,6 +50,7 @@ export class CategoriesController {
   @Roles(Role.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update a category (admin only)' })
+  @ApiEnvelope(CategoryResponseDto) 
   @ResponseMessage('Category updated successfully')
   update(
     @CurrentUser('id') userId: string,
@@ -60,6 +65,7 @@ export class CategoriesController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Delete a category (admin only)' })
+  @ApiNoContentResponse({ description: 'Category deleted' })
   remove(@CurrentUser('id') userId: string, @Param('id', ParseUuidPipe) id: string) {
     return this.categoriesService.remove(userId, id);
   }

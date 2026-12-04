@@ -10,6 +10,8 @@ import { BookingListPage, BookingsService } from './bookings.service';
 import { BookingView } from './bookings.types';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { ListBookingsDto } from './dto/list-bookings.dto';
+import { ApiEnvelope, ApiPaginatedEnvelope } from '../common/swagger/api-envelope.decorator';
+import { BookingResponseDto } from './dto/booking-response.dto';
 
 /**
  * Thin HTTP layer: all rules (seat locking, ownership, cancel windows) live in the service.
@@ -24,6 +26,7 @@ export class BookingsController {
   @Post()
   @Roles(Role.ATTENDEE)
   @ApiOperation({ summary: 'Book seats in a ticket tier (attendees only, confirmed immediately)' })
+  @ApiEnvelope(BookingResponseDto, { status: 201 }) 
   @ResponseMessage('Booking confirmed successfully')
   create(
     @CurrentUser() user: AuthenticatedUser,
@@ -34,6 +37,7 @@ export class BookingsController {
 
   @Get('me')
   @ApiOperation({ summary: 'List my bookings, cancelled ones included (optional status filter)' })
+  @ApiPaginatedEnvelope(BookingResponseDto)
   @ResponseMessage('Your bookings fetched successfully')
   listMine(
     @CurrentUser() user: AuthenticatedUser,
@@ -44,6 +48,7 @@ export class BookingsController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Get one booking (owner or admin; anyone else gets 404)' })
+  @ApiEnvelope(BookingResponseDto)
   @ResponseMessage('Booking fetched successfully')
   getOne(
     @CurrentUser() user: AuthenticatedUser,
@@ -55,6 +60,7 @@ export class BookingsController {
   @Patch(':id/cancel')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Cancel a booking (owner until the event starts, admin any time)' })
+  @ApiEnvelope(BookingResponseDto)
   @ResponseMessage('Booking cancelled successfully')
   cancel(
     @CurrentUser() user: AuthenticatedUser,
