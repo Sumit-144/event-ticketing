@@ -34,7 +34,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle({ default: AUTH_THROTTLE.register })
+  @Throttle({ default: AUTH_THROTTLE.login })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
@@ -47,7 +47,7 @@ export class AuthController {
 
   // Public on purpose: the access token has expired by the time this is called.
   @Public()
-  @Throttle({ default: AUTH_THROTTLE.register })
+  @Throttle({ default: AUTH_THROTTLE.refresh })
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
