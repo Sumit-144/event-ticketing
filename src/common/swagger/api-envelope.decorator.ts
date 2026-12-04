@@ -59,3 +59,21 @@ export const ApiPaginatedEnvelope = (model: Type<unknown>, description?: string)
     ApiExtraModels(model, PaginationMetaDto),
     ApiResponse({ status: 200, description, schema: buildSchema(model, true, true) }),
   );
+
+/**
+ * Documents a success response that has no `data` key (handlers returning void):
+ * `{ success, message }`. For 204 responses use `@ApiNoContentResponse` instead.
+ */
+export const ApiEnvelopeNoData = (options: { status?: 200 | 201; description?: string } = {}) =>
+  ApiResponse({
+    status: options.status ?? 200,
+    description: options.description,
+    schema: {
+      type: 'object',
+      required: ['success', 'message'],
+      properties: {
+        success: { type: 'boolean', example: true },
+        message: { type: 'string', example: 'Success' },
+      },
+    },
+  });
