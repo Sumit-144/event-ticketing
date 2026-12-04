@@ -97,15 +97,23 @@ export class EventsService {
     this.assertDateOrder(dto.startDate, dto.endDate);
     if (dto.categoryIds?.length) await this.categories.assertAllExist(dto.categoryIds);
 
-    const event = await this.repo.create(user.id, {
-      title: dto.title,
-      description: dto.description,
-      venue: dto.venue,
-      city: dto.city,
-      startDate: dto.startDate,
-      endDate: dto.endDate,
-      categoryIds: dto.categoryIds,
-    });
+    let event: EventDetail;
+    try {
+      event = await this.repo.create(user.id, {
+        title: dto.title,
+        description: dto.description,
+        venue: dto.venue,
+        city: dto.city,
+        startDate: dto.startDate,
+        endDate: dto.endDate,
+        categoryIds: dto.categoryIds,
+      });
+    } catch (error) {
+      if (isPrismaError(error, 'P2003')) {
+        throw new BadRequestException('One or more categories no longer exist');
+      }
+      throw error;
+    }
     await this.invalidateEvent(event.id);
     publishAudit(this.emitter, {
       userId: user.id,
@@ -138,7 +146,6 @@ export class EventsService {
       throw new BadRequestException('No fields to update');
     }
 
-    // Cross-field rule on MERGED values: patching only endDate must still be valid.
     this.assertDateOrder(
       scalars.startDate ?? target.startDate,
       scalars.endDate ?? target.endDate,
@@ -157,6 +164,9 @@ export class EventsService {
       updated = await this.repo.update(id, scalars, categoryIds);
     } catch (error) {
       if (isPrismaError(error, 'P2025')) throw new NotFoundException('Event not found');
+      if (isPrismaError(error, 'P2003')) {
+        throw new BadRequestException('One or more categories no longer exist');
+      }
       throw error;
     }
     await this.invalidateEvent(id);
