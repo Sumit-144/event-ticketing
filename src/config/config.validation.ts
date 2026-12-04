@@ -58,3 +58,12 @@ export const validationSchema = Joi.object({
     otherwise: Joi.boolean().default(true),
   }),
 });
+
+/**
+ * Passed to ConfigModule and reused by the spec, so the tests validate exactly the way the
+ * app validates at boot.
+ */
+export const ENV_VALIDATION_OPTIONS: Joi.ValidationOptions = {
+  abortEarly: true, // stop at the first problem, don't dump every error at once
+  allowUnknown: true, // the process environment also holds PATH, POSTGRES_*, etc.
+};
