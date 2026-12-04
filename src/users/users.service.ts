@@ -3,7 +3,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, User } from '../../generated/prisma/client';
+import { User } from '../../generated/prisma/client';
+import { isPrismaError } from '../common/utils/prisma-error.util';
 import { PaginationDto } from '../common/dto/pagination.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { CreateUserData, UsersRepository } from './users.repository';
@@ -27,10 +28,7 @@ export class UsersService {
     } catch (error) {
       // P2002 = unique constraint violation. Catching it (instead of
       // "find first, then create") is safe even if two requests race.
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      ) {
+      if (isPrismaError(error, 'P2002')) {
         throw new ConflictException('Email is already registered');
       }
       throw error;
@@ -56,10 +54,7 @@ export class UsersService {
       });
     } catch (error) {
       // P2025 = record to update not found (missing or soft-deleted).
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2025'
-      ) {
+      if (isPrismaError(error, 'P2025')) {
         throw new NotFoundException('User not found');
       }
       throw error;
