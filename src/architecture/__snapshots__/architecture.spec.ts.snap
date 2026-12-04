@@ -1,0 +1,14 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`architecture: @Public() coverage only these routes are public; adding one must be a deliberate edit to this list 1`] = `
+[
+  "GET /categories",
+  "GET /events",
+  "GET /events/:id",
+  "GET /events/:id/tiers",
+  "GET /health",
+  "POST /auth/login",
+  "POST /auth/refresh",
+  "POST /auth/register",
+]
+`;
