@@ -42,3 +42,73 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  test:
+    name: Tests (Postgres + Redis)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: event_ticketing_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d event_ticketing_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    # Throwaway values, valid for every Joi-required variable. Not secrets.
+    env:
+      NODE_ENV: development
+      PORT: 3000
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/event_ticketing_ci
+      JWT_ACCESS_SECRET: ci-only-access-secret-0123456789abcdef0123456789
+      JWT_ACCESS_EXPIRES_IN: 15m
+      JWT_REFRESH_EXPIRES_IN: 7d
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ''
+      THROTTLE_TTL: 60000
+      THROTTLE_LIMIT: 100
+      BCRYPT_SALT_ROUNDS: 10
+      UPLOAD_DEST: ./uploads
+      MAX_FILE_SIZE_MB: 5
+      CORS_ORIGIN: http://localhost:3001
+      SWAGGER_ENABLED: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node (version from .nvmrc)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Apply migrations to a fresh database
+        run: npx prisma migrate deploy
+
+      - name: Run tests
+        run: npm test -- --ci
