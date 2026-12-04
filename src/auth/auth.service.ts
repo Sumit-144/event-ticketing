@@ -17,6 +17,7 @@ import type { AuthenticatedUser } from '../common/interfaces/authenticated-user.
 import { RedisService } from '../redis/redis.service';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { publishAudit } from '../common/events/publish.util';
+import { failClosedOnRedis } from '../common/utils/redis-fail-closed.util';
 
 export interface PublicUser {
   id: string;
@@ -153,7 +154,9 @@ export class AuthService {
 
     const ttlSeconds = user.exp - Math.floor(Date.now() / 1000);
     if (ttlSeconds > 0) {
-      await this.redis.setWithExpiry(blacklistKey(user.jti), '1', ttlSeconds);
+      await failClosedOnRedis(() =>
+        this.redis.setWithExpiry(blacklistKey(user.jti), '1', ttlSeconds),
+      );
     }
   }
 

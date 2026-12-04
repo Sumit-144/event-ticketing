@@ -6,6 +6,7 @@ import { RedisService } from '../../redis/redis.service';
 import { blacklistKey } from '../../common/constants/redis-keys';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface';
 import type { JwtPayload } from '../../common/interfaces/jwt-payload.interface';
+import { failClosedOnRedis } from '../../common/utils/redis-fail-closed.util';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -27,7 +28,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('Invalid access token');
     }
 
-    if (await this.redis.exists(blacklistKey(payload.jti))) {
+    const revoked = await failClosedOnRedis(() =>
+      this.redis.exists(blacklistKey(payload.jti)),
+    );
+    if (revoked) {
       throw new UnauthorizedException('Token has been revoked');
     }
 
