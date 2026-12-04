@@ -137,6 +137,21 @@ describe('config validation schema', () => {
       accepted({ REDIS_PASSWORD: '' });
     });
   });
+  
+  describe('BCRYPT_SALT_ROUNDS', () => {
+    it.each(['10', '12', '15'])('accepts %s (bounds are inclusive)', (value) => {
+      expect(accepted({ BCRYPT_SALT_ROUNDS: value }).BCRYPT_SALT_ROUNDS).toBe(Number(value));
+    });
+
+    it.each([
+      ['9', 'below the minimum'],
+      ['16', 'above the maximum'],
+      ['10.5', 'not an integer'],
+      ['abc', 'not a number'],
+    ])('rejects %p (%s)', (value) => {
+      expect(rejected({ BCRYPT_SALT_ROUNDS: value })).toContain('BCRYPT_SALT_ROUNDS');
+    });
+  });
 });
 
 /* ---------- the env files that must stay in step with the schema ---------- */

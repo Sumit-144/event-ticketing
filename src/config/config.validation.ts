@@ -36,7 +36,7 @@ export const validationSchema = Joi.object({
   REDIS_PASSWORD: Joi.string().allow('').optional(),
 
   // App settings
-  BCRYPT_SALT_ROUNDS: Joi.number().default(12),
+  BCRYPT_SALT_ROUNDS: Joi.number().integer().min(10).max(15).default(12),
   UPLOAD_DEST: Joi.string().default('./uploads'),
   MAX_FILE_SIZE_MB: Joi.number().default(5), // 5MB
 
