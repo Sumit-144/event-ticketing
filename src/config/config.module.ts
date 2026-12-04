@@ -1,7 +1,7 @@
 import {Global, Module} from "@nestjs/common";
 import {ConfigModule} from "@nestjs/config";
 import {AppConfigService} from "./config.service";
-import {validationSchema} from "./config.validation"
+import {ENV_VALIDATION_OPTIONS, validationSchema} from "./config.validation"
 
 @Global()
 @Module({
@@ -9,9 +9,7 @@ import {validationSchema} from "./config.validation"
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema,
-      validationOptions: {
-        abortEarly: true, // stop at first missing var, don't dump all errors at once
-      },
+      validationOptions: ENV_VALIDATION_OPTIONS,
     }),
   ],
   providers: [AppConfigService],
