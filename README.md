@@ -146,6 +146,19 @@ Once running:
 | http://localhost:3000/api/health | Health check (database, Redis, uptime) |
 | http://localhost:3000/socket-demo.html | Live seat-update demo page |
 
+
+---
+
+### 🚀 New to the Project?
+
+**Start with the [Step-by-Step Guidebook →](docs/GUIDEBOOK.md)**
+
+A hands-on walkthrough to help you explore the project, test every feature through Swagger, and understand how the application works.
+
+---
+
+
+
 ## Environment Variables
 
 All variables are validated with Joi on startup. See [`.env.example`](.env.example) for the full list.
