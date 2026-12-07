@@ -24,7 +24,6 @@ Concurrency-safe bookings · real-time seat updates · background jobs · harden
 - [Highlights](#highlights)
 - [Tech Stack](#tech-stack)
 - [Architecture](#architecture)
-- [Engineering Deep Dive](#engineering-deep-dive)
 - [Getting Started](#getting-started)
 - [Environment Variables](#environment-variables)
 - [API Overview](#api-overview)
@@ -99,54 +98,6 @@ flowchart LR
 **Request lifecycle:** middleware (Helmet, CORS) → guards (`ThrottlerGuard` → `JwtAuthGuard` → `RolesGuard`) → interceptors → `ValidationPipe` → controller → service → repository → response envelope.
 
 **Layer rules:** controllers hold no business logic; only repositories touch Prisma; no `process.env` outside the config module; cross-module side effects go through `EventEmitter2`, not direct service calls.
-
-## Engineering Deep Dive
-
-The decisions an interviewer is most likely to ask about, and the reasoning behind them.
-
-<details>
-<summary><b>Booking without overselling</b></summary>
-
-Each booking runs in one transaction that locks the ticket tier row (`SELECT … FOR UPDATE`), then takes a shared lock on the event row (`FOR SHARE`), always in that order to avoid deadlocks. The tier lock serialises bookings per tier; the event lock makes cancel, delete and edit wait for in-flight bookings while bookings on the same event still run in parallel.
-
-A `CHECK ("bookedSeats" >= 0 AND "bookedSeats" <= "totalSeats")` constraint backs this up for every writer, so a future bug fails loudly instead of silently corrupting counts. Sold out returns `409 Conflict` (429 is reserved for rate limiting).
-</details>
-
-<details>
-<summary><b>Redis is a hint, PostgreSQL decides</b></summary>
-
-A Redis seat counter lets the API reject obvious sold-out requests without opening a transaction. It is updated through a Lua script that only touches existing keys (a plain `DECRBY` on a missing key would create a negative counter). Any Redis problem degrades to "no hint", never to a failed or wrong booking.
-</details>
-
-<details>
-<summary><b>Refresh tokens that detect theft</b></summary>
-
-Refresh tokens are opaque 256-bit random values; only their SHA-256 is stored, so a database leak yields nothing usable. Rotation marks the old token as used with an atomic conditional update (exactly one concurrent caller wins). Presenting an already-used token revokes the entire token family. Logout revokes the family and blacklists the access token's `jti` in Redis with a TTL equal to its remaining lifetime. If Redis cannot answer the blacklist check, the request is rejected with `503` (fail closed).
-</details>
-
-<details>
-<summary><b>Cache invalidation without scanning</b></summary>
-
-Event list cache keys embed a version number (`events:list:{version}:{hash}`). Any event write increments the counter, which invalidates every list entry in O(1); orphaned keys expire by TTL. No `KEYS` or `SCAN` calls as the keyspace grows.
-</details>
-
-<details>
-<summary><b>Side effects that cannot break a booking</b></summary>
-
-Domain events (`booking.confirmed`, `booking.cancelled`, `event.cancelled`, `audit.log`) are emitted only after the transaction commits. Listeners are async and swallow their own errors, so email, ticket, reminder, socket and audit failures never fail a committed booking. The upgrade path (a transactional outbox) is documented as a trade-off.
-</details>
-
-<details>
-<summary><b>Background jobs built for at-least-once delivery</b></summary>
-
-Job ids are deterministic (`email-{template}-{bookingId}`, `reminder-{bookingId}`), so duplicate adds are no-ops and a reminder can be removed when a booking is cancelled. The 24-hour reminder re-checks the booking and event when it fires, because a delayed job is a promise made in the past. Jobs retry 5 times with exponential backoff and land in a dead-letter queue only after the final failure. Cancelling an event enqueues a job that cancels every confirmed booking in keyset-paged batches, reusing the same locked per-booking transaction.
-</details>
-
-<details>
-<summary><b>Security defaults</b></summary>
-
-Routes are **protected by default** (`@Public()` opts out), so forgetting a decorator fails safe with 401. `RolesGuard` answers "may this kind of user call this?" while services check ownership ("is this *your* event?"). Uploads are validated by magic bytes, never by client MIME type or filename. Helmet's CSP allows no inline scripts. Rate limiting is Redis-backed so it holds across instances, and it fails open because it is a protective layer rather than a security boundary.
-</details>
 
 ## Getting Started
 
@@ -314,7 +265,7 @@ Deliberate trade-offs, stated openly:
 
 ## Author
 
-**Sumit**, Software developer.
+**Sumit Jaiswar**, Software developer.
 GitHub: [@Sumit-144](https://github.com/Sumit-144)
 
 ## License
